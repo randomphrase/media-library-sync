@@ -71,17 +71,10 @@ poster_path: "/abc123.jpg"
 
 plex_format: "UHD"
 
-purchased:
+purchased_on:
   - 4kbluray
 bluray_purchase_dates:
   - "2024-11-20"
-
-upc:
-  - "123456789012"
-ean:
-  - "1234567890123"
-
-notes: ""
 ```
 
 Obsidian’s Bases or Dataview can surface these fields in tables, galleries, or dashboards.
@@ -90,7 +83,20 @@ Obsidian’s Bases or Dataview can surface these fields in tables, galleries, or
 
 ## What `media-library-sync` Does
 
-This project consists of Python-powered sync operations which can be combined into a unified CLI.
+This project ships as an installable Python package plus a CLI entry point.
+
+### Installation & CLI Usage
+
+Install dependencies with `uv sync`, then invoke the CLI:
+
+```bash
+uv run media-library-sync bluray             # import Blu-ray.com CSV
+uv run media-library-sync tmdb               # enrich with TMDB + Plex
+uv run media-library-sync tmdb --skip-plex   # skip Plex requests
+uv run media-library-sync all                # run both modules
+```
+
+Use `--config path/to/config.yml` to override the default configuration (movies directory, Plex tokens, etc.), and `--dry-run` to see pending changes without writing files. Legacy scripts (`sync_to_bluray_com.py`, `sync_to_tmdb.py`) now call into the same package for backwards compatibility.
 
 ### Current / Planned Sync Modules
 
@@ -113,7 +119,7 @@ This project consists of Python-powered sync operations which can be combined in
 * Parses `collection.csv`
 * Updates:
 
-  * `purchased`
+  * `purchased_on` (`bluray`, `4kbluray`, `itunes`, etc.)
   * `bluray_purchase_dates`
   * `upc`
   * `ean`
@@ -121,7 +127,7 @@ This project consists of Python-powered sync operations which can be combined in
 
   * UPC/EAN match (strongest)
   * Normalized title fallback
-* Creates new Obsidian notes for discs not yet represented
+  * Reports unmatched CSV rows so you can wire their UPC/EAN into existing notes; filenames are sanitized automatically whenever notes are renamed to avoid Obsidian Sync conflicts
 * Supports box set handling via manual UPC wiring
 
 ---
@@ -206,7 +212,7 @@ These guide all future development:
 ### **5. Modular & Orthogonal**
 
 * Each sync module does exactly one thing
-* TMDB sync never touches `purchased`
+* TMDB sync never touches `purchased_on`
 * Plex sync never touches `tmdb_id`
 * Blu-ray sync never overrides Plex format
 
@@ -264,4 +270,3 @@ A coding agent can extend the project in the following directions:
 `media-library-sync` is the evolution of a very personal, high-quality movie collection management tool. It unifies metadata across Plex, Blu-ray.com, TMDB, and Obsidian into a single, curated, human-readable library.
 
 This README provides all context needed for a coding agent—or future developer—to confidently extend the system, refactor it, or build the unified CLI.
-

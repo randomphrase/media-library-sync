@@ -1,10 +1,21 @@
 [project]
-name = "tmdb-ids"
+name = "media-library-sync"
 version = "0.1.0"
-description = "Add your description here"
+description = "Local-first synchronization of Plex, Blu-ray.com, TMDB, and Obsidian movie notes."
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.11"
 dependencies = [
     "pyyaml>=6.0.3",
     "requests>=2.32.5",
+    "pytest>=8.3.3",
 ]
+
+[project.scripts]
+media-library-sync = "media_library_sync.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
