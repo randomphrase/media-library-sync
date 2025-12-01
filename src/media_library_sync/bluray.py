@@ -14,7 +14,7 @@ from .normalization import (
     norm_title,
 )
 from .notes import MovieNote, index_movie_notes, new_note_path
-from .utils import ensure_list
+from .utils import ensure_list, ensure_str_list
 
 TITLE_COL = "Title"
 UPC_COL = " UPC"
@@ -126,11 +126,13 @@ def _find_matching_notes(
 def _update_note_with_entry(note: MovieNote, entry: BluRayEntry, dry_run: bool) -> bool:
     changed = False
 
-    purchased_on = ensure_list(note.frontmatter.get("purchased_on"))
+    purchased_on = ensure_str_list(note.frontmatter.get("purchased_on"))
     note.frontmatter["purchased_on"] = purchased_on
-    changed |= _coerce_frontmatter_list(note.frontmatter, "bluray_purchase_dates")
-    changed |= _coerce_frontmatter_list(note.frontmatter, "upc")
-    changed |= _coerce_frontmatter_list(note.frontmatter, "ean")
+    note.frontmatter["bluray_purchase_dates"] = ensure_str_list(
+        note.frontmatter.get("bluray_purchase_dates")
+    )
+    note.frontmatter["upc"] = ensure_str_list(note.frontmatter.get("upc"))
+    note.frontmatter["ean"] = ensure_str_list(note.frontmatter.get("ean"))
 
     if entry.purchase_tag:
         if entry.purchase_tag not in purchased_on:
@@ -138,7 +140,7 @@ def _update_note_with_entry(note: MovieNote, entry: BluRayEntry, dry_run: bool) 
             changed = True
 
     if entry.purchase_date:
-        dates = ensure_list(note.frontmatter.get("bluray_purchase_dates"))
+        dates = note.frontmatter["bluray_purchase_dates"]
         if entry.purchase_date not in dates:
             dates.append(entry.purchase_date)
             note.frontmatter["bluray_purchase_dates"] = dates
@@ -199,12 +201,4 @@ def _handle_unmatched_entry(entry: BluRayEntry, settings: Settings, *, dry_run: 
     note = MovieNote(path=note_path, frontmatter=frontmatter, body="")
     note.save()
     print(f"Created new note {note_path.name} from '{entry.raw_title}'")
-    return True
-
-
-def _coerce_frontmatter_list(frontmatter: dict, field: str) -> bool:
-    value = frontmatter.get(field)
-    if value is None or isinstance(value, list):
-        return False
-    frontmatter[field] = ensure_list(value)
     return True

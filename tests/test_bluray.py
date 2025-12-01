@@ -128,3 +128,37 @@ def test_purchased_on_normalized_and_extended(tmp_path):
 
     frontmatter, _ = parse_frontmatter(note_path.read_text(encoding="utf-8"))
     assert frontmatter["purchased_on"] == ["bluray", "4kbluray"]
+
+
+def test_purchase_dates_not_duplicate_when_yaml_parses_date(tmp_path):
+    movies_dir = tmp_path / "Movies"
+    movies_dir.mkdir()
+
+    note_path = movies_dir / "Predator.md"
+    note_path.write_text(
+        "---\n"
+        "title: Predator\n"
+        "bluray_purchase_dates:\n"
+        "  - 2016-02-16\n"
+        "---\n",
+        encoding="utf-8",
+    )
+
+    csv_path = tmp_path / "collection.csv"
+    csv_path.write_text(
+        "Title, UPC, EAN, Date added\n"
+        "Predator (1987),024543983200,,2016-02-16\n",
+        encoding="utf-8",
+    )
+
+    settings = Settings(
+        movies_dir=movies_dir,
+        bluray=BluRaySettings(collection_csv=csv_path),
+        tmdb=TMDBSettings(api_key=None),
+        plex=PlexSettings(base_url=None, token=None, library_section=None),
+    )
+
+    sync_bluray_collection(settings)
+
+    frontmatter, _ = parse_frontmatter(note_path.read_text(encoding="utf-8"))
+    assert frontmatter["bluray_purchase_dates"] == ["2016-02-16"]
